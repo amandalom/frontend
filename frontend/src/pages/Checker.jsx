@@ -4,6 +4,7 @@ import { useBalance } from "../context/BalanceContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import AuthModal from "../components/AuthModal.jsx";
 import ReportPreviewModal from "../components/ReportPreviewModal.jsx";
+import PaymentModal from "../components/PaymentModal.jsx";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:4000";
 const CHAINS = ["BTC", "ETH", "BNB", "TRON"];
@@ -23,6 +24,11 @@ export default function Checker() {
   const [reportLoading, setReportLoading] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showReportPreview, setShowReportPreview] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [invoice, setInvoice] = useState(null);
+  const [invoiceLoading, setInvoiceLoading] = useState(false);
+  const [paymentChecking, setPaymentChecking] = useState(false);
+  const [paymentError, setPaymentError] = useState(null);
 
   const { balances, verifiedLog, addVerifiedTx, resetBalance, toUsd, totalUsd } = useBalance();
   const { user, getAccessToken } = useAuth();
@@ -97,12 +103,72 @@ export default function Checker() {
         };
   }
 
-  function handleCreateReport() {
+  async function handleCreateReport() {
     if (!user) {
       setShowAuthModal(true);
       return;
     }
-    setShowReportPreview(true);
+    await checkPaymentAndProceed();
+  }
+
+  async function checkPaymentAndProceed() {
+    setInvoiceLoading(true);
+    setPaymentError(null);
+    try {
+      const token = await getAccessToken();
+      const res = await fetch(`${API_BASE}/api/payment/invoice`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not check payment status");
+
+      if (data.status === "paid") {
+        setShowReportPreview(true);
+      } else {
+        setInvoice(data);
+        setShowPaymentModal(true);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setInvoiceLoading(false);
+    }
+  }
+
+  async function handleCheckPayment() {
+    setPaymentChecking(true);
+    setPaymentError(null);
+    try {
+      const token = await getAccessToken();
+      const res = await fetch(`${API_BASE}/api/payment/verify`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not check payment");
+
+      if (data.status === "paid") {
+        setShowPaymentModal(false);
+        setShowReportPreview(true);
+      } else if (data.status === "expired") {
+        setPaymentError("This invoice expired — reopen this dialog for a fresh one.");
+      } else {
+        setPaymentError(
+          "Payment not detected yet. It can take a few minutes to confirm on-chain — try again shortly."
+        );
+      }
+    } catch (err) {
+      setPaymentError(err.message);
+    } finally {
+      setPaymentChecking(false);
+    }
   }
 
   async function generateReport() {
@@ -313,10 +379,10 @@ export default function Checker() {
         <div className="mt-8">
           <button
             onClick={handleCreateReport}
-            disabled={reportLoading}
+            disabled={reportLoading || invoiceLoading}
             className="border border-gold text-gold font-mono uppercase text-sm tracking-wide px-6 py-3 rounded-sm hover:bg-gold hover:text-ink transition disabled:opacity-50"
           >
-            {reportLoading ? "Building report…" : "Create report"}
+            {invoiceLoading ? "Checking access…" : reportLoading ? "Building report…" : "Create report"}
           </button>
         </div>
       )}
@@ -324,7 +390,18 @@ export default function Checker() {
       {showAuthModal && (
         <AuthModal
           onClose={() => setShowAuthModal(false)}
-          onSuccess={() => setShowReportPreview(true)}
+          onSuccess={() => checkPaymentAndProceed()}
+        />
+      )}
+
+      {showPaymentModal && invoice && (
+        <PaymentModal
+          invoice={invoice}
+          loading={invoiceLoading}
+          checking={paymentChecking}
+          error={paymentError}
+          onCheck={handleCheckPayment}
+          onClose={() => setShowPaymentModal(false)}
         />
       )}
 
