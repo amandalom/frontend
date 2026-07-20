@@ -12,6 +12,24 @@ const NATIVE_SYMBOL = { BTC: "BTC", ETH: "ETH", BNB: "BNB", TRON: "TRX" };
 // Which chains this tool can check USDT on, alongside the native coin.
 const USDT_SUPPORTED = { BTC: false, ETH: true, BNB: true, TRON: true };
 
+/**
+ * Parses a fetch response as JSON, but fails with a clear, actionable
+ * message instead of a cryptic "JSON.parse: unexpected character" error
+ * when the server returned something else entirely — most often an HTML
+ * 404/500 page because the backend is stale, misconfigured, or the wrong
+ * VITE_API_BASE_URL is pointing somewhere that isn't this API at all.
+ */
+async function parseJsonResponse(res) {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(
+      `The server didn't return a valid response (HTTP ${res.status}). This usually means the backend is unreachable, out of date, or the app is pointed at the wrong API URL — not something wrong with this specific request.`
+    );
+  }
+}
+
 export default function Checker() {
   const [mode, setMode] = useState("transaction"); // "transaction" | "address"
   const [chain, setChain] = useState("BTC");
@@ -56,8 +74,7 @@ export default function Checker() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const data = await res.json();
-
+      const data = await parseJsonResponse(res);
       if (!res.ok) throw new Error(data.error || "Verification failed");
 
       if (mode === "transaction") {
@@ -123,7 +140,7 @@ export default function Checker() {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
       if (!res.ok) throw new Error(data.error || "Could not check payment status");
 
       if (data.status === "paid") {
@@ -151,7 +168,7 @@ export default function Checker() {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
-      const data = await res.json();
+      const data = await parseJsonResponse(res);
       if (!res.ok) throw new Error(data.error || "Could not check payment");
 
       if (data.status === "paid") {
@@ -188,7 +205,7 @@ export default function Checker() {
       });
 
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
+        const data = await parseJsonResponse(res).catch(() => ({}));
         throw new Error(data.error || "Report generation failed");
       }
 
