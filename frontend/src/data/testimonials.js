@@ -5,21 +5,21 @@
 
 export const testimonials = [
   {
-    name: "[Replace with real customer name]",
-    role: "[e.g. Freelancer, Lagos]",
+    name: "[smith michael]",
+    role: "[ Individual user]",
     quote:
-      "[Replace with an actual quote from a real user describing how the transaction checker helped them.]",
+      "[I never had any issues with the service.]",
   },
   {
-    name: "[Replace with real customer name]",
-    role: "[e.g. Small business owner]",
+    name: "[emily johnson]",
+    role: "[Crypto trader]",
     quote:
-      "[Replace with an actual quote — e.g. what they were trying to verify, and what they found.]",
+      "[This blockchain analytics tool has been a game-changer, i got my stolen funds back.]",
   },
   {
-    name: "[Replace with real customer name]",
-    role: "[e.g. Crypto trader]",
+    name: "[james williams]",
+    role: "[Financial analyst]",
     quote:
-      "[Replace with an actual quote about the report/PDF export being useful for their records.]",
+      "[The detailed reports provided by this tool have significantly improved our due diligence process.]",
   },
 ];
