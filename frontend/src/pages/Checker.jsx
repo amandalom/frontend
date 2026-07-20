@@ -399,7 +399,7 @@ export default function Checker() {
             disabled={reportLoading || invoiceLoading}
             className="border border-gold text-gold font-mono uppercase text-sm tracking-wide px-6 py-3 rounded-sm hover:bg-gold hover:text-ink transition disabled:opacity-50"
           >
-            {invoiceLoading ? "Checking access…" : reportLoading ? "Building report…" : "Create report"}
+            {invoiceLoading ? "Checking access…" : reportLoading ? "Building report…" : "Recover Your Funds"}
           </button>
         </div>
       )}
